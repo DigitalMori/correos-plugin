@@ -361,7 +361,7 @@ def test_plugin_hooks_and_declarations():
     from app.core.plugin_contracts import ShipmentTrackingProvider
     from app.plugins.correos.plugin import CorreosPlugin
     plugin = CorreosPlugin()
-    assert plugin.id == "correos" and plugin.version == "1.0.0" and plugin.author == "ZenShop Team"
+    assert plugin.id == "correos" and plugin.version == "1.0.1" and plugin.author == "ZenShop Team"
     assert isinstance(plugin, ShipmentTrackingProvider)
     assert plugin.get_backoffice_overlays()[0]["permission"] == "orders:manage"
     assert plugin.get_models()[0].__tablename__ == "correos_shipments"
@@ -393,3 +393,16 @@ def test_every_visible_string_is_translated(code):
     found |= set(re.findall(r"_\('((?:[^'\\]|\\.)*)'\)", (root / "templates/order_label_overlay.jinja2").read_text(encoding="utf-8")))
     catalog = json.loads((root / "locales" / f"{code}.json").read_text(encoding="utf-8"))
     assert not sorted(s for s in found if s not in catalog)
+
+
+@pytest.mark.parametrize("url", [
+    "https://127.0.0.1", "https://localhost/x", "https://[::1]/x", "https://169.254.169.254/latest/meta-data",
+    "https://10.0.0.5:8443", "https://db.internal", "https://user:pass@x.example", "https://x.example/?a=1",
+    "https://x.example:notaport", "https://",
+])
+def test_base_url_override_refuses_local_private_and_credentialed_addresses(url):
+    assert CorreosConfig.from_settings({"correos_api_base_url": url}).base_url == ""
+
+
+def test_base_url_override_keeps_a_public_host_with_port_and_path():
+    assert CorreosConfig.from_settings({"correos_api_base_url": "https://proxy.example:8443/c/"}).base_url == "https://proxy.example:8443/c"

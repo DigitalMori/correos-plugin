@@ -21,7 +21,7 @@ class CorreosPlugin(BasePlugin):
 
     id = "correos"
     name = "Correos"
-    version = "1.0.0"
+    version = "1.0.1"
     description = "Pre-register Correos shipments and print labels from the back office, with tracking and delivery status."
     author = "ZenShop Team"
 

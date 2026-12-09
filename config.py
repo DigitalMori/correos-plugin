@@ -1,9 +1,10 @@
 """Plugin configuration read from the store ``extra_settings`` (SRP: parsing only, no I/O)."""
 
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 from typing import Any, Mapping
 
-from app.core.security import decrypt_field
+from app.core.security import decrypt_field, is_private_hostname
 
 API_KEY_KEY = "correos_api_key"            # "api_key" in the name: stored encrypted
 API_SECRET_KEY = "correos_api_secret"      # "secret" in the name: stored encrypted
@@ -29,8 +30,22 @@ def _text(value: Any) -> str:
 
 
 def _https_url(value: Any) -> str:
+    """The API host override, or "" when it is not an https URL to a public host.
+
+    The client sends the Correos credentials to this address, so a login, a query string or a fragment in the URL and a local or private address
+    (the server's own network, cloud metadata) are refused; the default Correos host is used instead.
+    """
     url = _text(value).rstrip("/")
-    return url if url.lower().startswith("https://") else ""
+    if not url.lower().startswith("https://"):
+        return ""
+    try:
+        parts = urlsplit(url)
+        hostname, _port = parts.hostname, parts.port
+    except ValueError:
+        return ""
+    if not hostname or parts.username is not None or parts.password is not None or parts.query or parts.fragment:
+        return ""
+    return "" if is_private_hostname(hostname) else url
 
 
 @dataclass(frozen=True)
